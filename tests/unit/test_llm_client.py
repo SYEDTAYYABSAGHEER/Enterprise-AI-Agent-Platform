@@ -9,6 +9,7 @@ from platform_ai.llm.client import OllamaClient
 from platform_ai.llm.errors import LLMTimeout, LLMUnavailable, ModelNotFound
 
 CHAT_URL = "http://localhost:11434/api/chat"
+TAGS_URL = "http://localhost:11434/api/tags"
 MESSAGES = [{"role": "user", "content": "Hi"}]
 
 
@@ -49,3 +50,20 @@ async def test_network_errors_become_our_errors(client, failure, expected):
     respx.post(CHAT_URL).mock(side_effect=failure)
     with pytest.raises(expected):
         await client.chat(MESSAGES)
+
+@respx.mock
+async def test_list_models_returns_names(client):
+    respx.get(TAGS_URL).respond(json={"models": [{"name": "llama3.2:3b"}]})
+    assert await client.list_models() == ["llama3.2:3b"]
+
+
+@respx.mock
+async def test_health_is_true_when_ollama_answers(client):
+    respx.get(TAGS_URL).respond(json={"models": []})
+    assert await client.health() is True
+
+
+@respx.mock
+async def test_health_is_false_when_ollama_is_down(client):
+    respx.get(TAGS_URL).mock(side_effect=httpx.ConnectError)
+    assert await client.health() is False

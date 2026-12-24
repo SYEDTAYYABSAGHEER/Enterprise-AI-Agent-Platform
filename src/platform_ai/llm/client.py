@@ -1,7 +1,7 @@
 import httpx
 
 from platform_ai.core.config import Settings
-from platform_ai.llm.errors import LLMTimeout, LLMUnavailable, ModelNotFound
+from platform_ai.llm.errors import LLMError, LLMTimeout, LLMUnavailable, ModelNotFound
 
 
 class OllamaClient:
@@ -17,26 +17,38 @@ class OllamaClient:
     async def close(self) -> None:
         await self._http.aclose()
 
+    async def _request(self, method: str, path: str, **kwargs) -> dict:
+        try:
+            response = await self._http.request(method, path, **kwargs)
+        except httpx.TimeoutException as exc:
+            raise LLMTimeout("Ollama took too long to answer") from exc
+        except httpx.TransportError as exc:
+            raise LLMUnavailable("Cannot reach Ollama") from exc
+
+        if response.status_code == 404:
+            raise ModelNotFound(f"Ollama returned 404: {response.text}")
+        if response.is_error:
+            raise LLMUnavailable(f"Ollama returned HTTP {response.status_code}")
+
+        return response.json()
+
     async def chat(self, messages: list[dict], model: str | None = None) -> str:
-        model = model or self._settings.default_model
         payload = {
-            "model": model,
+            "model": model or self._settings.default_model,
             "messages": messages,
             "stream": False,
             "options": {"num_ctx": self._settings.num_ctx},
         }
+        data = await self._request("POST", "/api/chat", json=payload)
+        return data["message"]["content"]
+
+    async def list_models(self) -> list[str]:
+        data = await self._request("GET", "/api/tags")
+        return [model["name"] for model in data["models"]]
+
+    async def health(self) -> bool:
         try:
-            response = await self._http.post("/api/chat", json=payload)
-        except httpx.TimeoutException as exc:
-            raise LLMTimeout(f"{model} took too long to answer") from exc
-        except httpx.TransportError as exc:
-            raise LLMUnavailable(f"{model} is unavailable") from exc
-
-        if response.status_code == 404:
-            raise ModelNotFound(f"Model not found: {model}")
-        if response.is_error:
-            raise LLMUnavailable(f"{model} is unavailable")
-
-        return response.json()["message"]["content"]
-
-        return response.json()["message"]["content"]
+            await self.list_models()
+        except LLMError:
+            return False
+        return True
