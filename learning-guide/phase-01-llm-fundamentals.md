@@ -53,6 +53,7 @@ Add to `pyproject.toml`:
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 markers = ["integration: needs a running Ollama"]
 ```
 
