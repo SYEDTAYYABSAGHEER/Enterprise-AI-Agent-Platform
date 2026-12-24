@@ -1,3 +1,6 @@
+import json
+from collections.abc import AsyncIterator
+
 import httpx
 
 from platform_ai.core.config import Settings
@@ -52,3 +55,36 @@ class OllamaClient:
         except LLMError:
             return False
         return True
+
+    async def stream_chat(
+        self, messages: list[dict], model: str | None = None
+    ) -> AsyncIterator[str]:
+        payload = {
+            "model": model or self._settings.default_model,
+            "messages": messages,
+            "stream": True,
+            "options": {"num_ctx": self._settings.num_ctx},
+        }
+        try:
+            async with self._http.stream("POST", "/api/chat", json=payload) as response:
+                if response.status_code == 404:
+                    raise ModelNotFound(f"{payload['model']} is not installed")
+                if response.is_error:
+                    raise LLMUnavailable(f"Ollama returned HTTP {response.status_code}")
+
+                async for line in response.aiter_lines():
+                    if not line:
+                        continue
+                    chunk = json.loads(line)
+                    if "error" in chunk:
+                        raise LLMUnavailable(chunk["error"])
+                    if chunk["message"]["content"]:
+                        yield chunk["message"]["content"]
+                    if chunk.get("done"):
+                        return
+        except httpx.TimeoutException as exc:
+            raise LLMTimeout("Ollama took too long to answer") from exc
+        except httpx.TransportError as exc:
+            raise LLMUnavailable("Cannot reach Ollama") from exc
+
+        raise LLMUnavailable("The reply stopped before it was finished")

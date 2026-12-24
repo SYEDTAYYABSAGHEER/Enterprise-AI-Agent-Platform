@@ -67,3 +67,31 @@ async def test_health_is_true_when_ollama_answers(client):
 async def test_health_is_false_when_ollama_is_down(client):
     respx.get(TAGS_URL).mock(side_effect=httpx.ConnectError)
     assert await client.health() is False
+
+HELLO = '{"message": {"content": "Hel"}}\n{"message": {"content": "lo"}}\n'
+DONE = '{"message": {"content": ""}, "done": true}\n'
+
+
+async def collect(client):
+    return [text async for text in client.stream_chat(MESSAGES)]
+
+
+@respx.mock
+async def test_stream_yields_text_in_order(client):
+    respx.post(CHAT_URL).respond(text=HELLO + DONE)
+    assert await collect(client) == ["Hel", "lo"]
+
+
+@respx.mock
+@pytest.mark.parametrize("ending", ['{"error": "out of memory"}\n', ""])
+async def test_broken_stream_raises(client, ending):
+    respx.post(CHAT_URL).respond(text=HELLO + ending)
+    with pytest.raises(LLMUnavailable):
+        await collect(client)
+
+
+@respx.mock
+async def test_stream_with_missing_model(client):
+    respx.post(CHAT_URL).respond(404)
+    with pytest.raises(ModelNotFound):
+        await collect(client)
