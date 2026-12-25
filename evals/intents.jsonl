@@ -9,3 +9,4 @@
 {"text": "What's the weather today?", "intent": "other"}
 {"text": "Write me a poem about cats", "intent": "other"}
 {"text": "meri kitni chuttiyan baqi hain?", "intent": "own_data"}
+{"text": "Which tasks are assigned to me?", "intent": "own_data"}
