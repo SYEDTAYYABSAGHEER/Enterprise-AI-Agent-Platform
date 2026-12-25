@@ -2,9 +2,11 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
+from pydantic import BaseModel, Field
 
 from platform_ai.core.config import Settings
 from platform_ai.llm.client import OllamaClient
+from platform_ai.llm.fallback import ChatResult, chat_with_fallback
 
 
 @asynccontextmanager
@@ -18,6 +20,17 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(title="Enterprise AI Agent Platform", lifespan=lifespan)
 
 
+class ChatRequest(BaseModel):
+    message: str = Field(min_length=1, max_length=8000)
+
+
 @app.get("/health")
 async def health(request: Request) -> dict:
     return {"ollama": await request.app.state.client.health()}
+
+
+@app.post("/chat")
+async def chat(body: ChatRequest, request: Request) -> ChatResult:
+    state = request.app.state
+    messages = [{"role": "user", "content": body.message}]
+    return await chat_with_fallback(state.client, state.settings, messages)
