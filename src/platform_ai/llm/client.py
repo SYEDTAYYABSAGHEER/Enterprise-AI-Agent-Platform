@@ -66,7 +66,7 @@ class OllamaClient:
     ) -> AsyncIterator[str]:
         payload = {
             "model": model or self._settings.default_model,
-            "messages": messages,
+            "messages":  self._fit(messages),
             "stream": True,
             "options": {"num_ctx": self._settings.num_ctx},
         }
