@@ -15,7 +15,7 @@
 | 1.9 Fallback | Done in tests; the second model is not installed yet |
 | 1.10 API | Done |
 | 1.11 Request logs | Done |
-| 1.12 Benchmark of three models | Not started |
+| 1.12 Benchmark of three models | Script ready; one of three models measured |
 | Assignment: `POST /summarize` | Not started |
 
 Tests: 50 passing on 2026-12-25.
