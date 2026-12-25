@@ -2,10 +2,18 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from platform_ai.core.config import Settings
 from platform_ai.llm.client import OllamaClient
+from platform_ai.llm.errors import (
+    ContextTooLong,
+    LLMError,
+    LLMTimeout,
+    LLMUnavailable,
+    ModelNotFound,
+)
 from platform_ai.llm.fallback import ChatResult, chat_with_fallback
 
 
@@ -34,3 +42,17 @@ async def chat(body: ChatRequest, request: Request) -> ChatResult:
     state = request.app.state
     messages = [{"role": "user", "content": body.message}]
     return await chat_with_fallback(state.client, state.settings, messages)
+
+
+STATUS_CODES = {
+    ModelNotFound: 404,
+    ContextTooLong: 413,
+    LLMUnavailable: 503,
+    LLMTimeout: 504,
+}
+
+
+@app.exception_handler(LLMError)
+async def handle_llm_error(request: Request, exc: LLMError) -> JSONResponse:
+    status = STATUS_CODES.get(type(exc), 500)
+    return JSONResponse(status_code=status, content={"error": str(exc)})
