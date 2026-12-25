@@ -11,6 +11,10 @@ def test_fit_messages():
     assert fit_messages([], 100) == []
     assert fit_messages([message, message, message], 33) == [message, message, message]
 
+def test_fit_messages_drops_the_oldest():
+    chat = [{"role": "user", "content": letter * 40} for letter in "ABC"]
+    kept = fit_messages(chat, 25)
+    assert [message["content"][0] for message in kept] == ["B", "C"]
 
 def test_estimate_messages():
     message = {"role": "user", "content": "a" * 40}
