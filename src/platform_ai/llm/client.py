@@ -20,7 +20,7 @@ class OllamaClient:
 
     async def close(self) -> None:
         await self._http.aclose()
-    
+
     def _fit(self, messages: list[dict]) -> list[dict]:
         limit = self._settings.num_ctx - self._settings.reply_tokens
         return fit_messages(messages, limit)
@@ -66,7 +66,7 @@ class OllamaClient:
     ) -> AsyncIterator[str]:
         payload = {
             "model": model or self._settings.default_model,
-            "messages":  self._fit(messages),
+            "messages": self._fit(messages),
             "stream": True,
             "options": {"num_ctx": self._settings.num_ctx},
         }

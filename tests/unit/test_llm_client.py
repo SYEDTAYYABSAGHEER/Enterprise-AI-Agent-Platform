@@ -51,6 +51,7 @@ async def test_network_errors_become_our_errors(client, failure, expected):
     with pytest.raises(expected):
         await client.chat(MESSAGES)
 
+
 @respx.mock
 async def test_list_models_returns_names(client):
     respx.get(TAGS_URL).respond(json={"models": [{"name": "llama3.2:3b"}]})
@@ -67,6 +68,7 @@ async def test_health_is_true_when_ollama_answers(client):
 async def test_health_is_false_when_ollama_is_down(client):
     respx.get(TAGS_URL).mock(side_effect=httpx.ConnectError)
     assert await client.health() is False
+
 
 HELLO = '{"message": {"content": "Hel"}}\n{"message": {"content": "lo"}}\n'
 DONE = '{"message": {"content": ""}, "done": true}\n'
@@ -95,3 +97,18 @@ async def test_stream_with_missing_model(client):
     respx.post(CHAT_URL).respond(404)
     with pytest.raises(ModelNotFound):
         await collect(client)
+
+
+@respx.mock
+async def test_long_chats_are_trimmed_before_sending(client):
+    route = respx.post(CHAT_URL).respond(text=DONE)
+    long_chat = [{"role": "user", "content": "a" * 4000}] * 10
+
+    await client.chat(long_chat)
+    async for _ in client.stream_chat(long_chat):
+        pass
+
+    assert route.call_count == 2
+    for call in route.calls:
+        sent = json.loads(call.request.content)
+        assert len(sent["messages"]) == 3
