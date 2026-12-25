@@ -10,7 +10,8 @@ def estimate_messages(messages: list[dict]) -> int:
 
 
 def fit_messages(messages: list[dict], limit: int) -> list[dict]:
-    kept = list(messages)
-    while estimate_messages(kept) > limit:
-        kept.pop(0)
-    return kept
+    system = [m for m in messages if m["role"] == "system"]
+    others = [m for m in messages if m["role"] != "system"]
+    while estimate_messages(system + others) > limit:
+        others.pop(0)
+    return system + others
