@@ -1,4 +1,7 @@
+import pytest
+
 from platform_ai.llm.context import estimate_messages, estimate_tokens, fit_messages
+from platform_ai.llm.errors import ContextTooLong
 
 
 def test_estimate_tokens():
@@ -26,4 +29,9 @@ def test_estimate_messages():
     message = {"role": "user", "content": "a" * 40}
     assert estimate_messages([]) == 0
     assert estimate_messages([message, message, message]) == 33
+
+def test_fit_messages_rejects_a_huge_message():
+    huge = {"role": "user", "content": "a" * 400}
+    with pytest.raises(ContextTooLong):
+        fit_messages([huge], 50)
     
