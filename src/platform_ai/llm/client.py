@@ -47,13 +47,16 @@ class OllamaClient:
 
         return response.json()
 
-    async def chat(self, messages: list[dict], model: str | None = None) -> str:
+    async def chat(self,messages: list[dict],model: str | None = None,schema: dict | None = None,) -> str:
         payload = {
             "model": model or self._settings.default_model,
             "messages": self._fit(messages),
             "stream": False,
             "options": {"num_ctx": self._settings.num_ctx},
         }
+        if schema:
+            payload["format"] = schema
+            payload["options"]["temperature"] = 0
         data = await self._request("POST", "/api/chat", json=payload)
         return data["message"]["content"]
 
