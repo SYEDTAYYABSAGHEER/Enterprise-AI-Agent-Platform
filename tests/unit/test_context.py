@@ -39,5 +39,6 @@ def test_fit_messages_rejects_a_huge_message():
     with pytest.raises(ContextTooLong):
         fit_messages([huge], 50)
 
+
 def test_estimate_counts_urdu_letters_as_full_tokens():
     assert estimate_tokens("چ" * 10) == 11

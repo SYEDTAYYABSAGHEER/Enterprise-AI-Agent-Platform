@@ -5,8 +5,10 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
+from platform_ai.api.middleware import RequestLogMiddleware
 from platform_ai.api.streaming import to_events
 from platform_ai.core.config import Settings
+from platform_ai.core.logging import configure_logging
 from platform_ai.llm.client import OllamaClient
 from platform_ai.llm.errors import (
     ContextTooLong,
@@ -25,12 +27,14 @@ from platform_ai.llm.fallback import (
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.settings = Settings()
+    configure_logging(app.state.settings.log_level)
     app.state.client = OllamaClient(app.state.settings)
     yield
     await app.state.client.close()
 
 
 app = FastAPI(title="Enterprise AI Agent Platform", lifespan=lifespan)
+app.add_middleware(RequestLogMiddleware)
 
 
 class ChatRequest(BaseModel):
