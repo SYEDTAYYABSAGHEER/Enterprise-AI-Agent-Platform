@@ -2,7 +2,9 @@ from platform_ai.llm.errors import ContextTooLong
 
 
 def estimate_tokens(text: str) -> int:
-    return len(text) // 4 + 1
+    ascii_chars = sum(char.isascii() for char in text)
+    other_chars = len(text) - ascii_chars
+    return ascii_chars // 4 + other_chars + 1
 
 
 def estimate_messages(messages: list[dict]) -> int:
