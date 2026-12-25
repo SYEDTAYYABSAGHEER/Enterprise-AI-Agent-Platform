@@ -4,6 +4,7 @@ from collections.abc import AsyncIterator
 import httpx
 
 from platform_ai.core.config import Settings
+from platform_ai.llm.context import fit_messages
 from platform_ai.llm.errors import LLMError, LLMTimeout, LLMUnavailable, ModelNotFound
 
 
@@ -19,6 +20,10 @@ class OllamaClient:
 
     async def close(self) -> None:
         await self._http.aclose()
+    
+    def _fit(self, messages: list[dict]) -> list[dict]:
+        limit = self._settings.num_ctx - self._settings.reply_tokens
+        return fit_messages(messages, limit)
 
     async def _request(self, method: str, path: str, **kwargs) -> dict:
         try:
