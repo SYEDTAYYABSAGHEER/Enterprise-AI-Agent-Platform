@@ -6,9 +6,9 @@ from platform_ai.llm.client import OllamaClient
 
 PROMPT = """Classify the user's message into one intent.
 
-greeting: hello, thanks or goodbye
-hr_policy: a question about company rules, leave or benefits for everyone
-own_data: a question about the user's own balance, salary or tasks
+greeting: hello, thanks, goodbye or other small talk
+hr_policy: company rules and benefits that are the same for everyone
+own_data: the user's personal records, using words like I, me or my
 slack: reading, summarizing or sending Slack messages
 other: anything else"""
 
