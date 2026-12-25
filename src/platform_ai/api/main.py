@@ -56,3 +56,7 @@ STATUS_CODES = {
 async def handle_llm_error(request: Request, exc: LLMError) -> JSONResponse:
     status = STATUS_CODES.get(type(exc), 500)
     return JSONResponse(status_code=status, content={"error": str(exc)})
+
+@app.get("/models")
+async def models(request: Request) -> dict:
+    return {"models": await request.app.state.client.list_models()}
