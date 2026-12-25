@@ -43,7 +43,7 @@ class OllamaClient:
     async def chat(self, messages: list[dict], model: str | None = None) -> str:
         payload = {
             "model": model or self._settings.default_model,
-            "messages": messages,
+            "messages": self._fit(messages),
             "stream": False,
             "options": {"num_ctx": self._settings.num_ctx},
         }
