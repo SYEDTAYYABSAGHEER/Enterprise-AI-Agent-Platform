@@ -1,0 +1,11 @@
+{"text": "Good morning!", "intent": "greeting"}
+{"text": "Thanks, that helped a lot", "intent": "greeting"}
+{"text": "How many sick days do we get?", "intent": "hr_policy"}
+{"text": "Is there a dress code at the office?", "intent": "hr_policy"}
+{"text": "How many leave days do I have left?", "intent": "own_data"}
+{"text": "What was my salary last month?", "intent": "own_data"}
+{"text": "Summarize the marketing channel", "intent": "slack"}
+{"text": "Tell the design team on Slack that I'm late", "intent": "slack"}
+{"text": "What's the weather today?", "intent": "other"}
+{"text": "Write me a poem about cats", "intent": "other"}
+{"text": "meri kitni chuttiyan baqi hain?", "intent": "own_data"}
